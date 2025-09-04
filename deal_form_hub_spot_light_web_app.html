@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deal Form (HubSpot Light)</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--text:#e2e8f0;--accent:#2563eb;--accent-2:#60a5fa;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a 40%);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--text)}
+    header{padding:28px 20px;border-bottom:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0));backdrop-filter:blur(6px);position:sticky;top:0;z-index:10}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .title{font-weight:800;font-size:20px;letter-spacing:.2px}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .tabs{display:flex;gap:8px;margin:18px 0}
+    .tab{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer;color:var(--muted);border:1px solid transparent}
+    .tab.active{background:rgba(37,99,235,.18);color:#cfe0ff;border-color:rgba(37,99,235,.35)}
+    .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+    .col-6{grid-column:span 6} .col-12{grid-column:span 12}
+    label{display:block;font-size:12px;color:#cbd5e1;margin:4px 0 6px 2px}
+    input,select,textarea{width:100%;padding:12px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#0a101c;color:var(--text);outline:none}
+    textarea{min-height:110px;resize:vertical}
+    .row{padding:18px}
+    .row + .row{border-top:1px dashed rgba(255,255,255,.06)}
+    .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+    .btn{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
+    .btn.primary{background:linear-gradient(180deg,var(--accent-2),var(--accent));border-color:rgba(99,102,241,.4);color:#fff;font-weight:700}
+    .btn.danger{background:linear-gradient(180deg,#fb7185,#ef4444);border-color:rgba(239,68,68,.5)}
+    .list{width:100%;border-collapse:collapse}
+    .list th,.list td{padding:12px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;font-size:13px;color:#dbeafe}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+    .pill.stage{background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.4)}
+    .pill.p1{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5)}
+    .pill.p2{background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5)}
+    .pill.p3{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.5)}
+    .hint{color:var(--muted);font-size:12px}
+    .footer{color:var(--muted);font-size:12px;padding:14px 18px}
+    .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+    @media (max-width:920px){.col-6{grid-column:span 12}}
+  </style>
+  <!-- EmailJS (optional, for direct email from browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    // >>>>>>>>>>> CONFIG <<<<<<<<<<
+    const CONFIG = {
+      businessLines: ["(not referenced)", "Enterprise", "Mid‑Market", "SMB", "Public Sector"],
+      priorities: ["P1","P2","P3"],
+      stages: ["Lead","Qualified","Proposal","Negotiation","Won","Lost"],
+      storageKey: "dealdesk.forms.v1",
+      email: {
+        // Fill these if you want automatic emails via EmailJS
+        // Create a free account at emailjs.com, add a service + template and paste the IDs below.
+        enabled: false,                 // set to true when configured
+        serviceId: "YOUR_SERVICE_ID",
+        templateId: "YOUR_TEMPLATE_ID",
+        publicKey: "YOUR_PUBLIC_KEY",
+        // Who receives the emails (you)
+        recipient: "ops_recipient@example.com"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="title">Deal Form (HubSpot Light)</div>
+      <div class="subtitle">Create or modify deals with dropdowns. Each submit emails Ops. Sales keeps it light; Ops updates the CRM.</div>
+      <div class="tabs">
+        <div class="tab active" data-tab="create">Create Deal</div>
+        <div class="tab" data-tab="modify">Modify Deal</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="create" class="card">
+      <div class="row">
+        <div class="grid">
+          <div class="col-12">
+            <label>Deal Name <span class="hint">(required)</span></label>
+            <input id="dealName" placeholder="e.g., ACME Renewal 2025" />
+          </div>
+
+          <div class="col-6">
+            <label>Business Line</label>
+            <select id="businessLine"></select>
+          </div>
+          <div class="col-6">
+            <label>Deal Priority</label>
+            <select id="priority"></select>
+          </div>
+
+          <div class="col-6">
+            <label>Deal Stage</label>
+            <select id="stage"></select>
+          </div>
+          <div class="col-6">
+            <label>Win Probability (%)</label>
+            <input id="winProb" type="number" min="0" max="100" placeholder="0–100" />
+          </div>
+
+          <div class="col-6">
+            <label>Close Date (YYYY‑MM‑DD)</label>
+            <input id="closeDate" type="date" />
+          </div>
+          <div class="col-6">
+            <label>Contract Duration (months)</label>
+            <input id="duration" type="number" min="0" placeholder="e.g., 12" />
+          </div>
+
+          <div class="col-6">
+            <label>Product Types</label>
+            <input id="productTypes" placeholder="e.g., SaaS, Training" />
+          </div>
+          <div class="col-6">
+            <label>Revenue Types</label>
+            <input id="revenueTypes" placeholder="e.g., Recurring, One‑off" />
+          </div>
+
+          <div class="col-6">
+            <label>Contact Owner</label>
+            <input id="owner" placeholder="e.g., Jane Doe" />
+          </div>
+          <div class="col-12">
+            <label>Notes</label>
+            <textarea id="notes" placeholder="Context, next steps, etc."></textarea>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="resetCreate">Reset</button>
+          <button class="btn primary" id="submitCreate">Submit</button>
+        </div>
+      </div>
+      <div class="footer">On submit: saved locally + email sent to Ops.</div>
+    </section>
+
+    <section id="modify" class="card" style="display:none;margin-top:16px">
+      <div class="row">
+        <div class="grid">
+          <div class="col-12">
+            <label>Search</label>
+            <input id="search" placeholder="Type to filter by deal name" />
+          </div>
+          <div class="col-12">
+            <table class="list" id="dealTable">
+              <thead>
+                <tr>
+                  <th style="width:28%">Deal</th>
+                  <th style="width:14%">Stage</th>
+                  <th style="width:12%">Priority</th>
+                  <th style="width:16%">Close</th>
+                  <th style="width:18%">Updated</th>
+                  <th style="width:12%"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="editPanel" style="display:none">
+        <div class="grid">
+          <div class="col-12"><strong id="editTitle">Edit Deal</strong></div>
+
+          <div class="col-12">
+            <label>Deal Name <span class="hint">(required)</span></label>
+            <input id="edit_dealName" />
+          </div>
+
+          <div class="col-6">
+            <label>Business Line</label>
+            <select id="edit_businessLine"></select>
+          </div>
+          <div class="col-6">
+            <label>Deal Priority</label>
+            <select id="edit_priority"></select>
+          </div>
+
+          <div class="col-6">
+            <label>Deal Stage</label>
+            <select id="edit_stage"></select>
+          </div>
+          <div class="col-6">
+            <label>Win Probability (%)</label>
+            <input id="edit_winProb" type="number" min="0" max="100"/>
+          </div>
+
+          <div class="col-6">
+            <label>Close Date (YYYY‑MM‑DD)</label>
+            <input id="edit_closeDate" type="date" />
+          </div>
+          <div class="col-6">
+            <label>Contract Duration (months)</label>
+            <input id="edit_duration" type="number" min="0" />
+          </div>
+
+          <div class="col-6">
+            <label>Product Types</label>
+            <input id="edit_productTypes" />
+          </div>
+          <div class="col-6">
+            <label>Revenue Types</label>
+            <input id="edit_revenueTypes" />
+          </div>
+
+          <div class="col-6">
+            <label>Contact Owner</label>
+            <input id="edit_owner" />
+          </div>
+          <div class="col-12">
+            <label>Notes</label>
+            <textarea id="edit_notes"></textarea>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn danger" id="deleteDeal">Delete</button>
+          <button class="btn primary" id="saveEdit">Save Changes</button>
+        </div>
+      </div>
+      <div class="footer">Edits are saved locally and emailed to Ops.</div>
+    </section>
+  </main>
+
+  <script>
+    // ---------- Storage helpers ----------
+    const loadAll = () => JSON.parse(localStorage.getItem(CONFIG.storageKey) || '[]');
+    const saveAll = (arr) => localStorage.setItem(CONFIG.storageKey, JSON.stringify(arr));
+
+    const uid = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+
+    // ---------- Email (EmailJS or mailto fallback) ----------
+    function initEmail(){
+      if(CONFIG.email.enabled && window.emailjs){ emailjs.init({publicKey: CONFIG.email.publicKey}); }
+    }
+
+    function emailPayload(status, data){
+      const lines = [
+        `Status: ${status}`,
+        `Deal Name: ${data.deal_name}`,
+        `Business Line: ${data.business_line}`,
+        `Priority: ${data.deal_priority}`,
+        `Stage: ${data.deal_stage}`,
+        `Win Probability: ${data.win_probability ?? ''}`,
+        `Close Date: ${data.close_date}`,
+        `Contract Duration (months): ${data.contract_duration_months ?? ''}`,
+        `Product Types: ${data.product_types}`,
+        `Revenue Types: ${data.revenue_types}`,
+        `Contact Owner: ${data.contact_owner}`,
+        `Notes: ${data.notes}`,
+        `Updated At: ${data.updated_at}`,
+        `ID: ${data.id}`
+      ].join("\n");
+
+      const subject = `[DealDesk] ${status}: ${data.deal_name}`;
+      const html = `<h3>Status: ${status}</h3>`+
+        `<table border="0" cellpadding="6" cellspacing="0">`+
+        `<tr><td><b>Deal Name</b></td><td>${data.deal_name}</td></tr>`+
+        `<tr><td><b>Business Line</b></td><td>${data.business_line}</td></tr>`+
+        `<tr><td><b>Priority</b></td><td>${data.deal_priority}</td></tr>`+
+        `<tr><td><b>Stage</b></td><td>${data.deal_stage}</td></tr>`+
+        `<tr><td><b>Win Probability</b></td><td>${data.win_probability ?? ''}</td></tr>`+
+        `<tr><td><b>Close Date</b></td><td>${data.close_date}</td></tr>`+
+        `<tr><td><b>Contract Duration (months)</b></td><td>${data.contract_duration_months ?? ''}</td></tr>`+
+        `<tr><td><b>Product Types</b></td><td>${data.product_types}</td></tr>`+
+        `<tr><td><b>Revenue Types</b></td><td>${data.revenue_types}</td></tr>`+
+        `<tr><td><b>Contact Owner</b></td><td>${data.contact_owner}</td></tr>`+
+        `<tr><td><b>Notes</b></td><td>${data.notes}</td></tr>`+
+        `<tr><td><b>Updated At</b></td><td>${data.updated_at}</td></tr>`+
+        `<tr><td><b>ID</b></td><td>${data.id}</td></tr>`+
+        `</table>`;
+      return {subject, html, text: lines};
+    }
+
+    async function sendEmail(status, data){
+      const {subject, html, text} = emailPayload(status, data);
+
+      if(CONFIG.email.enabled && window.emailjs){
+        try{
+          await emailjs.send(CONFIG.email.serviceId, CONFIG.email.templateId, {
+            subject,
+            html,
+            text,
+            to_email: CONFIG.email.recipient,
+            deal_name: data.deal_name,
+            status
+          });
+          toast('Email sent to Ops.','ok');
+          return;
+        }catch(err){
+          console.error(err);
+          toast('EmailJS failed, using mailto fallback.','warn');
+        }
+      }
+      // Fallback: opens default mail client prefilled (user must hit send)
+      const body = encodeURIComponent(text);
+      const subj = encodeURIComponent(subject);
+      window.location.href = `mailto:${CONFIG.email.recipient}?subject=${subj}&body=${body}`;
+    }
+
+    // ---------- UI helpers ----------
+    function fillSelect(el, values){ el.innerHTML = values.map(v=>`<option>${v}</option>`).join(''); }
+
+    function readForm(prefix=''){
+      const get = id => document.getElementById(prefix+id);
+      const val = id => (get(id).value||'').trim();
+      const nOrNull = v => v===''? null : Number(v);
+      const obj = {
+        id: uid(),
+        deal_name: val('dealName'),
+        business_line: val('businessLine'),
+        deal_priority: val('priority'),
+        deal_stage: val('stage'),
+        win_probability: nOrNull(val('winProb')),
+        close_date: val('closeDate'),
+        contract_duration_months: nOrNull(val('duration')),
+        product_types: val('productTypes'),
+        revenue_types: val('revenueTypes'),
+        contact_owner: val('owner'),
+        notes: val('notes'),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      return obj;
+    }
+
+    function writeForm(data, prefix=''){
+      const set = (id, v) => { const el=document.getElementById(prefix+id); if(el) el.value=(v??''); };
+      set('dealName', data.deal_name);
+      set('businessLine', data.business_line);
+      set('priority', data.deal_priority);
+      set('stage', data.deal_stage);
+      set('winProb', data.win_probability);
+      set('closeDate', data.close_date);
+      set('duration', data.contract_duration_months);
+      set('productTypes', data.product_types);
+      set('revenueTypes', data.revenue_types);
+      set('owner', data.contact_owner);
+      set('notes', data.notes);
+    }
+
+    function toast(msg, type='ok'){
+      const t=document.createElement('div');
+      t.textContent=msg; t.style.position='fixed'; t.style.bottom='18px'; t.style.right='18px'; t.style.padding='12px 14px'; t.style.borderRadius='10px'; t.style.background='rgba(0,0,0,.7)'; t.style.color='#fff'; t.style.zIndex='9999'; t.style.boxShadow='0 6px 18px rgba(0,0,0,.35)';
+      if(type==='warn') t.style.background='rgba(245,158,11,.9)';
+      if(type==='err') t.style.background='rgba(239,68,68,.9)';
+      if(type==='ok') t.style.background='rgba(34,197,94,.9)';
+      document.body.appendChild(t); setTimeout(()=>t.remove(), 2200);
+    }
+
+    // ---------- Modify list ----------
+    let editingId = null;
+
+    function renderTable(){
+      const q = document.getElementById('search').value.toLowerCase();
+      const tbody = document.querySelector('#dealTable tbody');
+      tbody.innerHTML='';
+      const data = loadAll().sort((a,b)=> (b.updated_at||'').localeCompare(a.updated_at||''));
+      data.filter(d => d.deal_name.toLowerCase().includes(q)).forEach(d => {
+        const tr=document.createElement('tr');
+        const prCls = d.deal_priority?.toLowerCase();
+        tr.innerHTML = `
+          <td>${d.deal_name}</td>
+          <td><span class="pill stage">${d.deal_stage||''}</span></td>
+          <td><span class="pill ${prCls}">${d.deal_priority||''}</span></td>
+          <td>${d.close_date||''}</td>
+          <td>${new Date(d.updated_at).toLocaleString()}</td>
+          <td><button class="btn" data-edit="${d.id}">Edit</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadForEdit(id){
+      const all = loadAll();
+      const d = all.find(x=>x.id===id); if(!d) return;
+      editingId = d.id;
+      writeForm(d, 'edit_');
+      document.getElementById('editPanel').style.display='block';
+      document.getElementById('editTitle').textContent = `Edit Deal – ${d.deal_name}`;
+    }
+
+    function saveEdit(){
+      if(!editingId){ toast('No deal selected','err'); return; }
+      const get = id => document.getElementById('edit_'+id);
+      const val = id => (get(id).value||'').trim();
+      const nOrNull = v => v===''? null : Number(v);
+
+      const all = loadAll();
+      const idx = all.findIndex(x=>x.id===editingId);
+      if(idx<0){ toast('Deal not found','err'); return; }
+
+      const d = all[idx];
+      d.deal_name = val('dealName');
+      if(!d.deal_name){ toast('Deal name is required','err'); return; }
+      d.business_line = val('businessLine');
+      d.deal_priority = val('priority');
+      d.deal_stage = val('stage');
+      d.win_probability = nOrNull(val('winProb'));
+      d.close_date = val('closeDate');
+      d.contract_duration_months = nOrNull(val('duration'));
+      d.product_types = val('productTypes');
+      d.revenue_types = val('revenueTypes');
+      d.contact_owner = val('owner');
+      d.notes = val('notes');
+      d.updated_at = new Date().toISOString();
+
+      saveAll(all);
+      renderTable();
+      sendEmail('MODIFIED', d);
+      toast('Changes saved','ok');
+    }
+
+    function deleteCurrent(){
+      if(!editingId) return;
+      const all = loadAll().filter(x=>x.id!==editingId);
+      saveAll(all);
+      renderTable();
+      document.getElementById('editPanel').style.display='none';
+      editingId = null;
+      toast('Deleted','warn');
+    }
+
+    // ---------- Create handlers ----------
+    function resetCreate(){
+      ['dealName','businessLine','priority','stage','winProb','closeDate','duration','productTypes','revenueTypes','owner','notes']
+        .forEach(id=>{ const el=document.getElementById(id); if(el.tagName==='TEXTAREA') el.value=''; else el.value=''; });
+      document.getElementById('businessLine').value = CONFIG.businessLines[0];
+      document.getElementById('priority').value = 'P2';
+      document.getElementById('stage').value = 'Qualified';
+    }
+
+    function submitCreate(){
+      const d = readForm('');
+      if(!d.deal_name){ toast('Deal name is required','err'); return; }
+      const arr = loadAll();
+      arr.push(d); saveAll(arr);
+      sendEmail('CREATED', d);
+      resetCreate();
+      toast('Deal created','ok');
+    }
+
+    // ---------- Tabs ----------
+    function setTab(tab){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+      document.getElementById('create').style.display = tab==='create'? 'block':'none';
+      document.getElementById('modify').style.display = tab==='modify'? 'block':'none';
+      if(tab==='modify') renderTable();
+    }
+
+    // ---------- Init ----------
+    function init(){
+      // Fill selects
+      fillSelect(document.getElementById('businessLine'), CONFIG.businessLines);
+      fillSelect(document.getElementById('priority'), CONFIG.priorities);
+      fillSelect(document.getElementById('stage'), CONFIG.stages);
+      fillSelect(document.getElementById('edit_businessLine'), CONFIG.businessLines);
+      fillSelect(document.getElementById('edit_priority'), CONFIG.priorities);
+      fillSelect(document.getElementById('edit_stage'), CONFIG.stages);
+
+      document.getElementById('resetCreate').addEventListener('click', resetCreate);
+      document.getElementById('submitCreate').addEventListener('click', submitCreate);
+
+      document.getElementById('search').addEventListener('input', renderTable);
+      document.getElementById('dealTable').addEventListener('click', e=>{
+        const id = e.target.getAttribute('data-edit');
+        if(id) loadForEdit(id);
+      });
+      document.getElementById('saveEdit').addEventListener('click', saveEdit);
+      document.getElementById('deleteDeal').addEventListener('click', deleteCurrent);
+
+      document.querySelectorAll('.tab').forEach(t=> t.addEventListener('click', ()=> setTab(t.dataset.tab)) );
+
+      initEmail();
+      resetCreate();
+      setTab('create');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
